@@ -47,6 +47,8 @@ Companion project to [hypr-vibe](https://github.com/FeiAiJie/hypr-vibe) (works s
 
 ## Panel Walkthrough & Architecture
 
+> For the full engineering journey — evaluated on-device Linux routes, Wi-Fi vs. USB RNDIS, Apollo vs. Hermes-KMS isolation, the 30× CPU optimization pass, and polkit lessons — see **[DESIGN.md](DESIGN.md)**.
+
 ### Top Bar & Core Tabs
 The top pill switcher provides five touch-optimized tabs plus quick buttons on either side:
 

@@ -8,21 +8,55 @@ Companion project to [hypr-vibe](https://github.com/FeiAiJie/hypr-vibe) (works s
 
 ---
 
-## Features
+## Screenshots (`960×480` Native)
 
-- **5.5" Touch-Native UI (`960×480`)**: Built with PyQt6, Qt Quick (QML), and `QtWebEngineQuick`, tuned for low-CPU software compositing (`weston --renderer=pixman` + `QT_QUICK_BACKEND=software`).
-- **Apps & Games Launchers**: Scrollable touch grids separating desktop applications and Steam/native games, launching directly onto the host Hyprland session via `echo-launch-on-host` without leaving the panel.
-- **Media Player + Cava Visualizer**: Synced with host `playerctld` (MPRIS) with album art, seekable progress bar, transport controls, per-app PipeWire volume, and a 32-bar Cava spectrum visualizer.
-- **Embedded YouTube**: Native `QtWebEngineQuick` tab with mobile/compact layout cleanup, momentum finger-drag scrolling, fullscreen playback, optional browser cookie import (`qutebrowser`, Chromium, Firefox), and ad-block host filtering.
-- **6 System Sub-Panels** (polling strictly gated to the active sub-panel):
-  - **Performance**: CPU/RAM/dGPU/VRAM gauges, 6 thermal sensors, storage, network throughput, and sortable top processes.
-  - **Workspaces**: Live Hyprland workspace overview and one-tap switching.
-  - **Themes**: Live Matugen / Vibe theme controls and wallpaper switching.
-  - **Audio**: Host output/mic controls, EasyEffects preset switcher, and automatic **Echo Show 5 Speaker** PipeWire tunnel sink over the USB Moonlight Opus stream.
-  - **Network & Bluetooth**: NetworkManager Wi-Fi and BlueZ pairing/connect controls.
-  - **Power & Screensaver**: Two-tap confirmed Lock / Suspend / Hibernate / Log Out / Reboot / Shutdown and configurable idle timeout.
-- **Star-Rain Clock Screensaver**: Idle-triggered animated star-rain + burn-in-safe drifting 12-hour clock with Now Playing pill, automatically suppressed during audible or fullscreen YouTube playback.
-- **USB RNDIS Auto-Connect**: udev + systemd automation with `adb` self-recovery so the Echo Show 5 comes up over low-latency (`<1 ms`) wired USB tethering automatically on boot or cable reconnect.
+| Apps Launcher | Games Launcher |
+|---|---|
+| ![Echo Panel Apps](assets/screenshots/apps.png) | ![Echo Panel Games](assets/screenshots/games.png) |
+
+| Media Player (MPRIS + Cava) | System — Usage, Thermals & Processes |
+|---|---|
+| ![Echo Panel Media](assets/screenshots/media.png) | ![Echo Panel System Usage](assets/screenshots/system-usage.png) |
+
+| System — Live Material / Vibe Themes | System — Audio, EQ & Echo Show Speaker |
+|---|---|
+| ![Echo Panel System Themes](assets/screenshots/system-themes.png) | ![Echo Panel System Audio](assets/screenshots/system-audio.png) |
+
+| System — Power & Screensaver Controls | Star-Rain Clock Screensaver |
+|---|---|
+| ![Echo Panel System Power](assets/screenshots/system-power.png) | ![Echo Panel Star-Rain Screensaver](assets/screenshots/screensaver.png) |
+
+---
+
+## Panel Walkthrough & Architecture
+
+### Top Bar & Core Tabs
+The top pill switcher provides five touch-optimized tabs plus quick buttons on either side:
+
+- **Left Quick Button (`󰖔`)**: Immediately starts the Star-Rain Clock Screensaver.
+- **1. Apps (`PanelGrid.qml`)**: Scrollable touch grid of desktop applications discovered from `.desktop` entries (with CLI/daemon clutter filtered out). Tapping any tile launches the app directly onto your **host Hyprland session** via `echo-launch-on-host` without leaving the panel.
+- **2. Games (`PanelGrid.qml`)**: Dedicated launcher grid for Steam and native Linux games with full cover/app icons.
+- **3. Media (`PanelMedia.qml`)**: Synced live with host `playerctld` (MPRIS) — album art, active player badge, touch-seekable progress bar, transport controls, per-app PipeWire volume slider, and a 32-bar Cava spectrum visualizer (auto-paused when hidden or silent).
+- **4. YouTube (`PanelYouTube.qml`)**: Native `QtWebEngineQuick` browser pinned to YouTube with compact 5.5" layout cleanup (strips homepage masthead/chips/promo clutter and watch-page sidebar), custom momentum finger-drag scrolling, true edge-to-edge fullscreen (`0 px` chrome), optional host browser cookie import (`qutebrowser`, Firefox/Zen, Chromium/Brave/Vivaldi via `browser_cookies.py`), and host-list ad blocking.
+- **5. System (`PanelSystem.qml`)**: Left navigation rail hosting **7 dedicated sub-panels** with polling strictly gated to the active view (zero idle CPU overhead):
+  1. **Usage (`SysUsage.qml`)**: Circular CPU (GHz), RAM, dGPU (W), and VRAM gauges, 6 thermal sensors, root + secondary storage bars, live network RX/TX throughput, and a sortable top-processes table (CPU / RAM / GPU).
+  2. **Spaces (`SysWorkspaces.qml`)**: Per-monitor Hyprland workspace overview with window counts, app previews, and one-tap switching.
+  3. **Themes (`SysThemes.qml`)**: Live Material 3 / Auto Vibe scheme selector, Dark/Light toggle, display target filter, and wallpaper gallery switcher.
+  4. **Audio (`SysAudio.qml`)**: Host output/microphone mute toggles, touch volume sliders, EasyEffects EQ preset strip, and the automatic **Echo Show 5 Speaker** PipeWire tunnel sink.
+  5. **Net & BT (`SysNetBt.qml`)**: NetworkManager Wi-Fi toggle/scan/connect and BlueZ Bluetooth discovery, pairing, and connect/disconnect controls.
+  6. **Time (`SysTime.qml`)**: 12h/24h clock format (synced with Quickshell) and quick location presets for weather/theme coordinates.
+  7. **Power (`SysPower.qml`)**: Two-tap confirmed Lock Screen, Suspend, Hibernate, Log Out, Reboot, and Shutdown (`systemctl <verb> || systemctl <verb> -i` with toast error reporting) plus configurable idle screensaver timeout (`Off`, `30s`, `1m`, `2m`, `5m`, `10m`, `Start`).
+- **Right Quick Button (`󰋩`)**: Cycles panel background wallpapers from `~/Pictures/Wallpapers/EchoShow/` (cross-faded every 3 minutes automatically).
+
+### Echo Show 5 as a PC PipeWire Speaker
+On startup, `echo-panel.py` captures Hermes's isolated session Pulse/PipeWire socket and automatically registers a host PipeWire `module-tunnel-sink` named **`Echo Show 5 Speaker`** (cleanly unloaded on exit). Selecting it from either the Echo Panel's **Audio** tab or your desktop audio menu routes PC audio over the wired USB-RNDIS Moonlight Opus stream directly to the Echo Show 5's built-in speaker.
+
+### Low-CPU Software Pipeline & Input Isolation
+- **100% Isolated Input & Display**: Runs inside an isolated Hermes-KMS virtual DRM card and private seat (`weston --shell=kiosk --renderer=pixman`), so touching the Echo Show never steals mouse/keyboard focus from Hyprland and disconnecting never freezes the desktop.
+- **Low-CPU Rendering**: Uses `QT_QUICK_BACKEND=software` dirty-rect painting, caps Chromium raster threads (`--num-raster-threads=2`), freezes `WebEngineView` (`LifecycleState.Frozen`) when YouTube is hidden & silent, and drives the Star-Rain Clock Screensaver at 20 FPS (~0% idle on normal tabs, ~1–2% in screensaver).
+- **Hidden Touch Cursor**: Generates and applies a 16×16 transparent Xcursor theme (`echo-blank`), Qt `BlankCursor`, and injected `cursor: none !important` CSS for clean touch-only interaction.
+- **Star-Rain Clock Screensaver (`PanelScreensaver.qml`)**: Tracks touches app-wide via a Qt `ActivityFilter`, automatically inhibits while YouTube is audible or fullscreen, and shows a burn-in-safe drifting clock, animated star particles, and Now Playing pill until tapped.
+- **USB RNDIS Auto-Connect**: udev (`MODE="0666"`) + systemd automation with `adb` self-recovery so the Echo Show 5 comes up over low-latency (`<1 ms`) wired USB tethering automatically on boot or cable reconnect.
 
 ---
 

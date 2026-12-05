@@ -1,0 +1,6 @@
+# Hermes isolated Weston kiosk profile launching the unified Echo Panel.
+requires        = weston
+socket          = given
+config-template = weston.ini.template
+config-target   = {runtime_dir}/weston.ini
+command         = /usr/bin/weston --backend=drm --drm-device={card} --renderer=pixman --seat={seat} --continue-without-input --socket={socket} --shell=kiosk --idle-time=0 --config={config} -- /usr/bin/python3 __HOME__/.config/echo-panel/echo-panel.py

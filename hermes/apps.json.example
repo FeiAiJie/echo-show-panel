@@ -1,0 +1,15 @@
+{
+    "apps": [
+        {
+            "name": "ECHOPNL",
+            "image-path": "desktop.png",
+            "allow-client-commands": false,
+            "virtual-display": true,
+            "uuid": "7A2E9F10-4C33-4B8A-9E21-1F6D8A3C5B70"
+        }
+    ],
+    "env": {
+        "PATH": "$(PATH):$(HOME)/.local/bin"
+    },
+    "version": 7
+}

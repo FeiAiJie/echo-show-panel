@@ -1,0 +1,57 @@
+#!/bin/bash
+# Switches an Echo Show 5 (idVendor 1949) into USB RNDIS mode on udev add.
+set -u
+
+LOG="/var/log/echoshow-rndis-autoconf.log"
+echo "$(date -Is) triggered" >> "$LOG"
+
+modprobe usbnet >> "$LOG" 2>&1
+modprobe cdc_ether >> "$LOG" 2>&1
+modprobe rndis_host >> "$LOG" 2>&1
+
+# Run adb as the desktop user so the existing RSA authorization key is reused.
+TARGET_USER="${ECHO_ADB_USER:-__USER__}"
+RUN_AS="runuser -u ${TARGET_USER} --"
+
+# Restart adb once upfront to clear stale post-boot sockets.
+$RUN_AS adb kill-server >> "$LOG" 2>&1
+$RUN_AS adb start-server >> "$LOG" 2>&1
+
+found=0
+for _ in $(seq 1 15); do
+    if $RUN_AS adb devices 2>/dev/null | grep -q "device$"; then
+        found=1
+        break
+    fi
+    sleep 1
+done
+
+# Retry once with a fresh adb server if the device has not appeared yet.
+if [ "$found" -eq 0 ]; then
+    echo "$(date -Is) retrying after second adb server restart" >> "$LOG"
+    $RUN_AS adb kill-server >> "$LOG" 2>&1
+    $RUN_AS adb start-server >> "$LOG" 2>&1
+    for _ in $(seq 1 15); do
+        if $RUN_AS adb devices 2>/dev/null | grep -q "device$"; then
+            found=1
+            break
+        fi
+        sleep 1
+    done
+fi
+
+if [ "$found" -eq 0 ]; then
+    echo "$(date -Is) device never reached authorized state, giving up" >> "$LOG"
+    exit 1
+fi
+
+current=$($RUN_AS adb shell svc usb getFunctions 2>/dev/null | tr -d '\r\n')
+echo "$(date -Is) current USB function: '$current'" >> "$LOG"
+
+if [ "$current" = "rndis" ]; then
+    echo "$(date -Is) already in rndis mode, nothing to do" >> "$LOG"
+    exit 0
+fi
+
+echo "$(date -Is) setting rndis mode" >> "$LOG"
+$RUN_AS adb shell svc usb setFunctions rndis >> "$LOG" 2>&1

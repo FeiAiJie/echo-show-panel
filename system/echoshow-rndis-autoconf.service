@@ -1,0 +1,6 @@
+[Unit]
+Description=Auto-configure Echo Show 5 RNDIS mode on USB connect
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/echoshow-rndis-autoconf

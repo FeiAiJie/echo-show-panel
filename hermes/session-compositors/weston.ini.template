@@ -1,0 +1,11 @@
+[core]
+idle-time=0
+require-input=false
+
+[shell]
+cursor-theme=echo-blank
+cursor-size=16
+
+[output]
+name={connector}
+mode={width}x{height}@{refresh}

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Launches a FreeDesktop app on the host Hyprland session from Weston kiosk.
+set -euo pipefail
+
+app_id="${1:-}"
+if [[ -z "$app_id" ]]; then
+  printf 'usage: %s <desktop-id>\n' "$0" >&2
+  exit 2
+fi
+
+# Reject path separators and shell/Lua metacharacters in desktop IDs.
+if [[ ! "$app_id" =~ ^[A-Za-z0-9._@\ -]+$ ]]; then
+  printf 'refusing unsafe desktop id: %s\n' "$app_id" >&2
+  exit 2
+fi
+
+host_runtime_dir="/run/user/$(id -u)"
+export XDG_RUNTIME_DIR="$host_runtime_dir"
+
+if [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" || ! -S "$host_runtime_dir/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock" ]]; then
+  sig=""
+  for sock in "$host_runtime_dir"/hypr/*/.socket.sock; do
+    if [[ -S "$sock" ]]; then
+      sig="$(basename "$(dirname "$sock")")"
+      break
+    fi
+  done
+  if [[ -z "$sig" ]]; then
+    printf 'could not locate Hyprland IPC socket under %s/hypr\n' "$host_runtime_dir" >&2
+    exit 1
+  fi
+  export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+fi
+
+# Try Lua Hyprland dispatcher first, falling back to vanilla Hyprland syntax.
+{
+  printf '[%s] launch id=%s sig=%s\n' "$(date +%T)" "$app_id" "$HYPRLAND_INSTANCE_SIGNATURE"
+  if ! hyprctl dispatch "hl.dsp.exec_cmd(\"gtk-launch '${app_id}'\")" 2>/dev/null; then
+    hyprctl dispatch exec "gtk-launch '${app_id}'"
+  fi
+} >>/tmp/echo-launch.log 2>&1

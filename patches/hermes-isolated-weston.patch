@@ -1,0 +1,43 @@
+diff --git a/src/platform/linux/virtual_display.cpp b/src/platform/linux/virtual_display.cpp
+index 8afed6b5..409d368e 100644
+--- a/src/platform/linux/virtual_display.cpp
++++ b/src/platform/linux/virtual_display.cpp
+@@ -7137,7 +7137,9 @@ namespace VDISPLAY {
+     vdinfo.evdi_buffer_id = 0;
+     vdinfo.layout = layout;
+ 
+-    const auto backend = selected_backend();
++    const auto backend = isolated_session ?
++      (config::video.virtual_display_backend == "hermes_kms" ? VirtualDisplayBackend::HERMES_KMS : VirtualDisplayBackend::EVDI) :
++      selected_backend();
+ 
+     if (backend == VirtualDisplayBackend::NONE) {
+       BOOST_LOG(error) << "[VDISPLAY] A virtual display was requested but no virtual-display backend "
+diff --git a/src_assets/linux/misc/session-compositors/weston.conf b/src_assets/linux/misc/session-compositors/weston.conf
+index afa3ac3f..6843c239 100644
+--- a/src_assets/linux/misc/session-compositors/weston.conf
++++ b/src_assets/linux/misc/session-compositors/weston.conf
+@@ -31,4 +31,4 @@ requires        = weston
+ socket          = given
+ config-template = weston.ini.template
+ config-target   = {runtime_dir}/weston.ini
+-command         = weston --backend=drm --drm-device={card} --seat={seat} --continue-without-input --socket={socket} --xwayland --shell=desktop --idle-time=0 --log={log} --config={config}
++command         = /usr/bin/weston --backend=drm --drm-device={card} --seat={seat} --continue-without-input --socket={socket} --xwayland --shell=desktop --idle-time=0 --config={config}
+diff --git a/tools/hermes-session-broker.cpp b/tools/hermes-session-broker.cpp
+index bd208ad1..fee23dd5 100644
+--- a/tools/hermes-session-broker.cpp
++++ b/tools/hermes-session-broker.cpp
+@@ -768,6 +768,13 @@ namespace {
+       "--uid=" + existing->account,
+       "--description=Hermes isolated session for " + existing->account,
+       "--property=WorkingDirectory=" + std::string {account->pw_dir},
++      // Wait for user-runtime-dir@<uid>.service so /run/user/<uid> exists
++      // before the compositor execs; loginctl enable-linger starts it
++      // asynchronously and racing ahead leaves XDG_RUNTIME_DIR missing.
++      "--property=Requires=user-runtime-dir@" + uid + ".service",
++      "--property=After=user-runtime-dir@" + uid + ".service",
++      "--property=StandardOutput=journal",
++      "--property=StandardError=journal",
+     };
+     if (!scope.empty()) {
+       // Bound to the session rather than merely started after it: stopping the

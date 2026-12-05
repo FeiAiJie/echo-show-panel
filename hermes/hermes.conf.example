@@ -1,0 +1,3 @@
+virtual_display_backend = hermes_kms
+hermes_kms_isolated_sessions = enabled
+hermes_kms_session_compositor = weston

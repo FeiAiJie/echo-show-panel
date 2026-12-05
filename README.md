@@ -256,6 +256,12 @@ echo-show-panel/
 
 ---
 
+## Development Note
+
+This project was developed with AI assistance for architecture, coding, troubleshooting, and documentation, with all features tested and verified live on hardware.
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE) — Copyright (c) 2026 FeiAiJie.

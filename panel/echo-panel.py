@@ -2848,30 +2848,41 @@ class EchoBackend(QObject):
                 '[ -x "$HOME/.config/hypr/scripts/lock.sh" ] && "$HOME/.config/hypr/scripts/lock.sh"'
                 ' || qs ipc call lockscreen lock || hyprlock',
             ],
-            "suspend": ["systemctl", "suspend"],
-            "hibernate": ["systemctl", "hibernate"],
+            "suspend": ["bash", "-c", "systemctl suspend || systemctl suspend -i"],
+            "hibernate": ["bash", "-c", "systemctl hibernate || systemctl hibernate -i"],
             "logout": [
                 "bash", "-c",
                 "uwsm check is-active >/dev/null 2>&1 && uwsm stop"
                 " || hyprctl dispatch 'hl.dsp.exit()' || hyprctl dispatch exit",
             ],
-            "reboot": ["systemctl", "reboot"],
-            "poweroff": ["systemctl", "poweroff"],
+            "reboot": ["bash", "-c", "systemctl reboot || systemctl reboot -i"],
+            "poweroff": ["bash", "-c", "systemctl poweroff || systemctl poweroff -i"],
         }
         cmd = commands.get(action)
         if not cmd:
             return
         self.toastRequested.emit(f"Executing {action}…")
-        try:
-            subprocess.Popen(
-                cmd,
-                env=host_subprocess_env(need_hypr=True),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-        except Exception as exc:
-            print(f"[echo-panel] power action failed: {exc}", file=sys.stderr)
+
+        def worker():
+            try:
+                res = subprocess.run(
+                    cmd,
+                    env=host_subprocess_env(need_hypr=True),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    start_new_session=True,
+                )
+                if res.returncode != 0:
+                    err = (res.stderr or "").strip().splitlines()
+                    msg = err[-1] if err else f"exit {res.returncode}"
+                    print(f"[echo-panel] power action '{action}' failed: {msg}", file=sys.stderr)
+                    self.toastRequested.emit(f"{action} failed: {msg[:80]}")
+            except Exception as exc:
+                print(f"[echo-panel] power action failed: {exc}", file=sys.stderr)
+                self.toastRequested.emit(f"{action} failed")
+
+        threading.Thread(target=worker, daemon=True).start()
 
 
     # ── 6. Time & Location (Synced with Desktop Quickshell) ─────────────────

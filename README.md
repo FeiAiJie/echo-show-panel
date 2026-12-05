@@ -157,9 +157,12 @@ Running the isolated Weston session as your own desktop UID (still on its own pr
 sudo systemctl disable --now hermes-session-broker.socket hermes-session-broker.service
 ```
 
-Verify both of the following are in place (installed by `hermes-kms`):
+Verify the following are in place (installed by `hermes-kms`):
 - Your username is listed in `/etc/hermes/card-broker.allow`.
 - `/usr/lib/udev/rules.d/72-hermes-kms-session-seats.rules` assigns private seats (`hermes-kms-1`..`8`) to the virtual KMS cards.
+- `/etc/hermes-kms/session-user` contains your desktop UID (e.g. `1000`), and `hermes-kms-seatd@{1..4}.service` are restarted so `/run/hermes-kms-seatd/*/seatd.sock` is owned by `<your-user>:hermes-session`.
+
+> **Important**: Do **not** add your desktop user to the `hermes-session` group to reach `seatd.sock` — Hermes ships `/usr/share/polkit-1/rules.d/10-hermes-session-deny.rules`, which hard-denies **all** polkit actions (including Shutdown, Reboot, Suspend, and mounting disks) for any member of `hermes-session`. Setting `/etc/hermes-kms/session-user` to your UID grants socket access cleanly without polkit side effects.
 
 ---
 
@@ -221,6 +224,7 @@ sudo ./install.sh --system "$USER"
 - **Tapping moves a cursor instead of clicking tiles**: Disable **Use touchscreen as a trackpad** in Moonlight's settings (`checkbox_touchscreen_trackpad = false`).
 - **Moonlight returns Error 503 when launching `ECHOPNL`**: Confirm `lsmod | grep hermes_kms` is loaded, `patches/hermes-isolated-weston.patch` was applied before building Hermes, `/etc/hermes/card-broker.allow` contains your username, and `72-hermes-kms-session-seats.rules` exists. Check `journalctl --user -u hermes -f`.
 - **USB RNDIS link doesn't come up after reboot**: Inspect `/var/log/echoshow-rndis-autoconf.log`. Confirm the PC's ADB RSA key was accepted with **Always allow** on the Echo Show and that `/etc/udev/rules.d/99-echoshow-rndis.rules` includes `MODE="0666"`.
+- **Shutdown / Reboot / Suspend buttons stop working after Hermes-KMS setup**: Check `id` and make sure your desktop user is **not** in the `hermes-session` group (Hermes's `10-hermes-session-deny.rules` blocks all polkit actions for `hermes-session`). Remove yourself with `sudo gpasswd -d "$USER" hermes-session`, write your UID to `/etc/hermes-kms/session-user`, and restart `hermes-kms-seatd@{1..4}.service`.
 - **Steam Remote Play VAAPI falls back to software encoding after installing `hermes-kms`**: `hermes-kms` registers a virtual DRM render node that can appear at index `0` in `libdrm`'s `drmGetDevices2()` ahead of your discrete GPU. If you also stream *from* Steam's built-in Remote Play on the same PC, ensure Steam selects your real GPU's `/dev/dri/renderD*` node.
 
 ---

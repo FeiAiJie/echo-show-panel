@@ -311,6 +311,12 @@ echo-show-panel/
 
 ---
 
+## Feedback & Contributions
+
+Recommendations, ideas, and feedback are always welcome! If you set up `echo-show-panel` and run into a bug, hit a snag during installation, or want to suggest a feature, please don't hesitate to [open an issue](https://github.com/FeiAiJie/echo-show-panel/issues).
+
+---
+
 ## Development Note
 
 This project was developed with AI assistance for architecture, coding, troubleshooting, and documentation, with all features tested and verified live on hardware.

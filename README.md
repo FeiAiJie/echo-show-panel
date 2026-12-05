@@ -10,21 +10,38 @@ Companion project to [hypr-vibe](https://github.com/FeiAiJie/hypr-vibe) (works s
 
 ## Screenshots (`960×480` Native)
 
-| Apps Launcher | Games Launcher |
-|---|---|
-| ![Echo Panel Apps](assets/screenshots/apps.png) | ![Echo Panel Games](assets/screenshots/games.png) |
+<p align="center">
+  <img src="assets/screenshots/showcase.webp" alt="Echo Show 5 Panel Walkthrough Carousel" width="100%" />
+</p>
 
-| Media Player (MPRIS + Cava) | System — Usage, Thermals & Processes |
-|---|---|
-| ![Echo Panel Media](assets/screenshots/media.png) | ![Echo Panel System Usage](assets/screenshots/system-usage.png) |
+<details>
+<summary>Browse all 8 individual screenshots</summary>
 
-| System — Live Material / Vibe Themes | System — Audio, EQ & Echo Show Speaker |
-|---|---|
-| ![Echo Panel System Themes](assets/screenshots/system-themes.png) | ![Echo Panel System Audio](assets/screenshots/system-audio.png) |
+#### Apps Launcher
+![Echo Panel Apps](assets/screenshots/apps.png)
 
-| System — Power & Screensaver Controls | Star-Rain Clock Screensaver |
-|---|---|
-| ![Echo Panel System Power](assets/screenshots/system-power.png) | ![Echo Panel Star-Rain Screensaver](assets/screenshots/screensaver.png) |
+#### Games Launcher
+![Echo Panel Games](assets/screenshots/games.png)
+
+#### Media Player (MPRIS + Cava)
+![Echo Panel Media](assets/screenshots/media.png)
+
+#### System — Usage, Thermals & Processes
+![Echo Panel System Usage](assets/screenshots/system-usage.png)
+
+#### System — Live Material / Vibe Themes
+![Echo Panel System Themes](assets/screenshots/system-themes.png)
+
+#### System — Audio, EQ & Echo Show Speaker
+![Echo Panel System Audio](assets/screenshots/system-audio.png)
+
+#### System — Power & Screensaver Controls
+![Echo Panel System Power](assets/screenshots/system-power.png)
+
+#### Star-Rain Clock Screensaver
+![Echo Panel Star-Rain Screensaver](assets/screenshots/screensaver.png)
+
+</details>
 
 ---
 

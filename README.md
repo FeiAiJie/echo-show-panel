@@ -90,7 +90,7 @@ Gather the required hardware and upstream packages before starting:
 | **Bootloader Unlock + TWRP** | **`amonet-checkers`** from Rortiz2's XDA thread: [[UNLOCK][ROOT][TWRP][UNBRICK] Amazon Echo Show 5 1st Gen - 2019 (checkers)](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-1st-gen-2019-checkers.4763467/) |
 | **Custom ROM** | **LineageOS 18.1 (`checkers`)**: [XDA ROM Thread](https://xdaforums.com/t/rom-unofficial-11-checkers-lineageos-18-1-for-the-amazon-echo-show-5-2019.4763475/) and [amazon-oss/releases](https://github.com/amazon-oss/releases/releases) (verified on [`lineage-18.1-checkers-v0.9`](https://github.com/amazon-oss/releases/releases/tag/lineage-18.1-checkers-v0.9)) |
 | **Streaming Client** | **Moonlight Android (non-root APK)**: [moonlight-stream/moonlight-android Releases](https://github.com/moonlight-stream/moonlight-android/releases/latest) |
-| **Streaming Host + Virtual KMS** | **Hermes + `hermes-kms`**: [MrOz59/Hermes](https://github.com/MrOz59/Hermes) |
+| **Streaming Host (Patched Fork)** | **Hermes (isolated Weston on Hyprland)**: [FeiAiJie/Hermes](https://github.com/FeiAiJie/Hermes) (fork of [MrOz59/Hermes](https://github.com/MrOz59/Hermes) with documented deviations; `hermes-kms` kernel driver & seatd remain stock upstream from [MrOz59/Hermes-KMS](https://github.com/MrOz59/Hermes-KMS)) |
 
 > **Warning**: Unlocking a MediaTek bootloader modifies low-level boot partitions (`lk` / preloader). Read the XDA thread carefully before running `fastbrick.sh`, do not unplug power mid-flash, and always take a [full partition backup](#2-take-a-full-partition-backup-over-adb) in TWRP before flashing a ROM.
 
@@ -193,17 +193,16 @@ curl -fsSL https://raw.githubusercontent.com/MrOz59/Hermes/main/scripts/install.
 
 Run `bash /tmp/hermes-install.sh`, answer **Yes** to installing **Hermes-KMS**, and **reboot** so the `hermes_kms` DKMS kernel module loads (`lsmod | grep hermes_kms`).
 
-### 3. Apply the Isolated Weston Patch (Required on Hyprland)
-If the installed Hermes build still short-circuits isolated sessions to `HYPRLAND_HEADLESS` while running under Hyprland (breaking isolated DRM card allocation and causing teardown hangs — see [DESIGN.md](DESIGN.md#attempt-4-final-architecture--hermes-kms-isolated-weston-kiosk)), clone [MrOz59/Hermes](https://github.com/MrOz59/Hermes) with submodules and apply [`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch):
+### 3. Build the Patched Hermes Fork (Required on Hyprland)
+Upstream Hermes short-circuits isolated sessions to `HYPRLAND_HEADLESS` while running under Hyprland (breaking isolated DRM card allocation and causing teardown hangs — see [DESIGN.md](DESIGN.md#attempt-4-final-architecture--hermes-kms-isolated-weston-kiosk)). Clone and build the patched fork [**FeiAiJie/Hermes**](https://github.com/FeiAiJie/Hermes) (all three deviations from upstream are documented at the top of its README):
 
 ```bash
-git clone --recurse-submodules https://github.com/MrOz59/Hermes.git
+git clone --recurse-submodules https://github.com/FeiAiJie/Hermes.git
 cd Hermes
-git apply /path/to/echo-show-panel/patches/hermes-isolated-weston.patch
 makepkg -si
 ```
 
-*(When rebuilding later in-place, use `makepkg -sif --noprepare` — avoid `--cleanbuild`, which wipes `src/`.)*
+*(Alternatively, when building upstream [MrOz59/Hermes](https://github.com/MrOz59/Hermes) directly, apply [`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch) before `makepkg -si`. When rebuilding later in-place, use `makepkg -sif --noprepare` — avoid `--cleanbuild`, which wipes `src/`.)*
 
 ### 4. Enable Same-User Isolated Sessions
 Running the isolated Weston session as the desktop UID (still on its own private Hermes-KMS DRM card and seat) provides full touch/focus isolation from Hyprland while keeping host PipeWire, MPRIS, and app-launch bridges intact:
@@ -277,7 +276,7 @@ sudo ./install.sh --system "$USER"
 ## Troubleshooting
 
 - **Tapping moves a cursor instead of clicking tiles**: Disable **Use touchscreen as a trackpad** in Moonlight's settings (`checkbox_touchscreen_trackpad = false`, see [Moonlight Setup](#part-4--pair--configure-moonlight-on-the-echo-show-5)).
-- **Moonlight returns Error 503 when launching `ECHOPNL`**: Confirm `lsmod | grep hermes_kms` is loaded, [`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch) was applied before building Hermes, `/etc/hermes/card-broker.allow` contains the desktop username, and `72-hermes-kms-session-seats.rules` exists. Check `journalctl --user -u hermes -f`.
+- **Moonlight returns Error 503 when launching `ECHOPNL`**: Confirm `lsmod | grep hermes_kms` is loaded, Hermes was built from [FeiAiJie/Hermes](https://github.com/FeiAiJie/Hermes) (or with [`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch) applied), `/etc/hermes/card-broker.allow` contains the desktop username, and `72-hermes-kms-session-seats.rules` exists. Check `journalctl --user -u hermes -f`.
 - **USB RNDIS link does not come up after reboot**: Inspect `/var/log/echoshow-rndis-autoconf.log`. Confirm the PC's ADB RSA key was accepted with **Always allow** on the Echo Show and that `/etc/udev/rules.d/99-echoshow-rndis.rules` includes `MODE="0666"` (see [Transport Evolution](DESIGN.md#3-transport-evolution-wi-fi--self-healing-usb-rndis)).
 - <a id="polkit-session-trap"></a>**Shutdown / Reboot / Suspend buttons stop working after Hermes-KMS setup**: Check `id` and confirm the desktop user is **not** in the `hermes-session` group (Hermes's `10-hermes-session-deny.rules` blocks all polkit actions for `hermes-session` — see [DESIGN.md](DESIGN.md#same-user-isolated-sessions--the-hermes-session-polkit-trap)). Remove the user with `sudo gpasswd -d "$USER" hermes-session`, write the desktop UID to `/etc/hermes-kms/session-user`, and restart `hermes-kms-seatd@{1..4}.service`.
 - <a id="drm-render-node-ordering"></a>**Steam Remote Play VAAPI falls back to software encoding after installing `hermes-kms`**: `hermes-kms` registers a virtual DRM render node that can appear at index `0` in `libdrm`'s `drmGetDevices2()` ahead of a discrete GPU (see [DRM Render-Node Ordering](DESIGN.md#6-known-host-interaction-hermes-kms-drm-render-node-ordering)). When streaming from Steam's built-in Remote Play on the same PC, ensure Steam selects the discrete GPU's `/dev/dri/renderD*` node.

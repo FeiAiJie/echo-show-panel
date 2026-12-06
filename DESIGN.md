@@ -59,7 +59,7 @@ Running a dedicated **Weston kiosk (`weston --shell=kiosk`)** (configured via [`
 
 Why Weston instead of `gamescope`? `gamescope` is wlroots-based, and wlroots hardcodes `seat0` rather than accepting a private `--seat` argument.
 
-Getting Hermes-KMS isolated Weston running cleanly on Hyprland required three upstream patches ([`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch), see [Patch Install](README.md#3-apply-the-isolated-weston-patch-required-on-hyprland)):
+Getting Hermes-KMS isolated Weston running cleanly on Hyprland required three upstream patches maintained in the [FeiAiJie/Hermes](https://github.com/FeiAiJie/Hermes) fork (also mirrored in [`patches/hermes-isolated-weston.patch`](patches/hermes-isolated-weston.patch), see [Hermes Fork Setup](README.md#3-build-the-patched-hermes-fork-required-on-hyprland)):
 1. **`src/platform/linux/virtual_display.cpp`**: `selected_backend()` previously short-circuited unconditionally to `HYPRLAND_HEADLESS` whenever Hyprland was running, ignoring `virtual_display_backend = hermes_kms` even for isolated sessions (causing Moonlight `Error 503` with an empty `drm_device_path`). Patched to honor `hermes_kms` when `isolated_session == true`.
 2. **`tools/hermes-session-broker.cpp`**: Added `Requires=/After=user-runtime-dir@<uid>.service` and journald stdout/stderr logging to transient session units so Weston never races runtime-dir creation or exits silently.
 3. **`src_assets/linux/misc/session-compositors/weston.conf`**: Switched `weston` to the explicit `/usr/bin/weston` path and dropped `--log={log}` so compositor output routes cleanly to journald under `systemd-run`.
